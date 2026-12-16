@@ -1,0 +1,76 @@
+project:
+  name: "youtube-shorts-autopilot"
+  version: "3.2"
+  daily_slots: 5
+  timezone_display: "Asia/Kolkata"
+  quota_timezone: "America/Los_Angeles"
+
+# Stage 3: Category Rotation, Scoring & Epsilon-Greedy Exploration
+scoring:
+  weights:
+    velocity: 0.30
+    relevance: 0.25
+    niche_fit: 0.25
+    freshness: 0.20
+  exploration_rate: 0.20         # 1 out of 5 daily slots reserved for exploration
+  min_cohort_samples: 5          # Require >= 5 48h cohort samples before adjusting weights
+  category_weight_bounds:
+    min: 0.10                    # Hard floor prevents category death spirals
+    max: 0.45                    # Hard ceiling prevents single-category takeover
+  categories:
+    - name: "tech_explainer"
+      type: "explainer"
+      weight: 0.35
+      keywords: ["AI", "software", "breakthrough", "chip", "science", "space"]
+    - name: "trending_news"
+      type: "news"
+      weight: 0.35
+      keywords: ["launch", "update", "announced", "record", "released"]
+    - name: "myth_vs_fact"
+      type: "opinion"
+      weight: 0.30
+      keywords: ["myth", "truth", "actually", "why", "explained"]
+
+# Stage 3 & 4: Pinned Embedding Similarity & Tiered dHash Policy
+deduplication:
+  embedding_model_tag: "BAAI/bge-small-en-v1.5@v1"
+  lookback_days_similarity: 7
+  similarity_ceilings:
+    news: 0.78
+    trending: 0.78
+    opinion: 0.82
+    story: 0.82
+    explainer: 0.85
+    evergreen: 0.85
+  broll_dhash:
+    hard_reject_distance: 2      # <= 2 within 30 days = hard reject
+    soft_window_days: 7          # <= 6 within 7 days = hard reject
+    hard_window_days: 30         # 3..6 between 8..30 days = soft ranking penalty (no flip/crop evasion)
+
+# Stage 4 & 5: Template Variance & Technical QA Thresholds
+media:
+  resolution:
+    width: 1080
+    height: 1920
+  duration_bounds_sec:
+    min: 15.0
+    max: 58.0
+  tts_voices:
+    - "en-US-AndrewNeural"
+    - "en-US-AvaNeural"
+    - "en-GB-RyanNeural"
+  blueprints:
+    - "myth_vs_fact"
+    - "data_breakdown"
+    - "sixty_second_timeline"
+    - "contrarian_hook"
+
+# Stage 2 & 6: Circuit Breaker & 3-Bucket Pacific Quota Caps
+resilience:
+  max_retries_per_slot: 3
+  circuit_breaker_consecutive_failures: 3
+  quota_caps:
+    videos_insert_daily: 10
+    search_list_daily: 20
+    shared_units_soft: 7000
+    shared_units_hard: 9000

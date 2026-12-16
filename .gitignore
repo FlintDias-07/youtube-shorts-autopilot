@@ -1,0 +1,28 @@
+# Python & Virtual Environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Secrets & Local Credentials (CRITICAL: Never commit these)
+.env
+client_secret*.json
+token*.json
+
+# Ephemeral Runtime & Generated Media
+runtime/
+tmp/
+*.mp4
+*.mp3
+*.wav
+*.ass
+*.srt
+*.db
+*.sqlite3
+
+# OS & Editor Artifacts
+.DS_Store
+Thumbs.db
+.vscode/

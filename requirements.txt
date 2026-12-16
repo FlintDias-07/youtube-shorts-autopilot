@@ -1,0 +1,37 @@
+# Configuration & Validation
+PyYAML==6.0.2
+pydantic==2.10.3
+python-dotenv==1.0.1
+
+# LLM Providers (Primary + Failover)
+google-genai==0.3.0
+openai==1.57.4
+tenacity==9.0.0
+
+# Trend Collection & HTTP
+requests==2.32.3
+feedparser==6.0.11
+
+# Pinned Local Embeddings (CPU-only, lightweight)
+fastembed==0.4.2
+numpy==1.26.4
+
+# Text-to-Speech (Primary + Fallback)
+edge-tts==6.1.19
+gTTS==2.5.4
+
+# Speech-to-Text Alignment (Word-Level Subtitles)
+faster-whisper==1.1.0
+
+# Image & Perceptual Hash Deduplication (dHash)
+Pillow==10.4.0
+imagehash==4.3.1
+
+# Video Processing & Probing
+ffmpeg-python==0.2.0
+
+# YouTube Data & Analytics APIs + OAuth2
+google-api-python-client==2.155.0
+google-auth==2.36.0
+google-auth-oauthlib==1.2.1
+google-auth-httplib2==0.2.0
