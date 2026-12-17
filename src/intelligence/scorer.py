@@ -104,6 +104,10 @@ def score_and_select_topic(
 
     scored: List[Tuple[float, TrendCandidate]] = []
     for cand in candidates:
+        # Context quality gate: skip bare names or thin headlines with no story context
+        if len((cand.summary or "").strip()) < 80:
+            continue
+
         text_lower = f"{cand.title} {cand.summary}".lower()
         hits = sum(1 for kw in keywords if kw in text_lower)
         relevance = min(1.0, 0.25 + 0.25 * hits)
