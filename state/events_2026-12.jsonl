@@ -41,3 +41,4 @@
 {"event_id":"9a9b649017e91208","ts":"2026-12-17T07:38:22.792409-08:00","pacific_date":"2026-12-17","event_type":"STATE_CHANGED","job_id":"2026-12-17-short-03","payload":{"status":"UPLOADING"}}
 {"event_id":"5eb4ef254c93ef1c","ts":"2026-12-17T07:38:25.794937-08:00","pacific_date":"2026-12-17","event_type":"QUOTA_CONSUMED","job_id":"2026-12-17-short-03","payload":{"videos_insert":1}}
 {"event_id":"ccb26311a61c74bf","ts":"2026-12-17T07:38:30.554499-08:00","pacific_date":"2026-12-17","event_type":"VIDEO_ID_ASSIGNED","job_id":"2026-12-17-short-03","payload":{"video_id":"lqdmGak-uow"}}
+{"event_id":"5e417d5eda9807ff","ts":"2026-12-17T07:38:48.746164-08:00","pacific_date":"2026-12-17","event_type":"QUOTA_CONSUMED","job_id":"2026-12-17-short-03","payload":{"shared_units":1}}
