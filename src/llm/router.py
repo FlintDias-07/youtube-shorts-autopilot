@@ -1,6 +1,7 @@
 import json
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from datetime import datetime
 from pathlib import Path
 from typing import Any, List, Optional, Tuple, Type
@@ -86,8 +87,7 @@ def _get_rotated_gemini_models() -> Tuple[List[str], int]:
     return pool[start:] + pool[:start], start
 
 
-@retry(stop=stop_after_attempt(2), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
-def _call_gemini(prompt: str, model: str) -> str:
+def _call_gemini_sync(prompt: str, model: str) -> str:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise ValueError("GEMINI_API_KEY is not set.")
@@ -96,6 +96,16 @@ def _call_gemini(prompt: str, model: str) -> str:
     if not resp.text:
         raise RuntimeError("Gemini returned an empty response.")
     return resp.text
+
+
+@retry(stop=stop_after_attempt(2), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
+def _call_gemini(prompt: str, model: str) -> str:
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        future = executor.submit(_call_gemini_sync, prompt, model)
+        try:
+            return future.result(timeout=30)
+        except FuturesTimeoutError:
+            raise TimeoutError(f"Gemini model {model} timed out after 30s")
 
 
 @retry(stop=stop_after_attempt(2), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
