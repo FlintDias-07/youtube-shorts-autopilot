@@ -245,7 +245,7 @@ def run_trending_slot(
         topic_title=selected.candidate.title,
         topic_summary=selected.candidate.summary,
         source_url=selected.candidate.url,
-        category_type=selected.category_type,
+        category_type=selected.candidate.category or selected.category_type,
         blueprint=blueprint,
     )
     script, provider, model = generate_script_with_failover(prompt)
