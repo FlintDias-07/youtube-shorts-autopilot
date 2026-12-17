@@ -1,12 +1,13 @@
 import os
 import sys
-import json
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from src.config import is_pipeline_paused, load_config
+from src.intelligence.scorer import score_and_select_topic
 from src.intelligence.trends import collect_all_trends
+from src.llm.prompts import build_script_prompt, pick_next_blueprint
 from src.llm.router import generate_script_with_failover
 from src.llm.story_prompts import (
     EpisodeScript,
@@ -14,10 +15,14 @@ from src.llm.story_prompts import (
     build_episode_prompt,
     build_new_series_prompt,
 )
-from src.media.compositor import validate_rendered_video
+from src.media.broll import fetch_broll_clips
+from src.media.compositor import render_vertical_short, validate_rendered_video
 from src.media.drama_compositor import build_drama_ass, render_drama_episode
 from src.media.drama_tts import synthesize_episode_audio
 from src.media.image_gen import build_keyframe_prompt, generate_vertical_keyframe
+from src.media.subtitles import generate_ass_subtitles
+from src.media.tts import pick_voice, synthesize_narration
+from src.quality.policy_gate import run_policy_gate
 from src.state.event_store import EventStore
 from src.state.series_registry import (
     DEFAULT_VOICE_POOL,
@@ -36,6 +41,10 @@ CRON_TO_SLOT = {
     "0 15 * * *": 5,
 }
 
+# Slots 2 and 4 run your 5-part episodic AI drama series.
+# Slots 1, 3, and 5 run trending news (sports, movies, gaming, politics, reforms).
+DRAMA_SLOTS = {2, 4}
+
 
 def resolve_slot_index() -> int:
     manual = os.getenv("MANUAL_SLOT_INDEX", "").strip()
@@ -46,11 +55,6 @@ def resolve_slot_index() -> int:
 
 
 def _generate_json_with_llm(prompt: str, schema_cls):
-    """
-    Uses your existing LLM router with failover.
-    If generate_script_with_failover returns a ShortScript or raw string/dict,
-    we parse it cleanly into the target Pydantic schema.
-    """
     raw, provider, model = generate_script_with_failover(prompt)
     if isinstance(raw, schema_cls):
         return raw, provider, model
@@ -66,7 +70,6 @@ def _ensure_active_series(job_id: str) -> SeriesState:
     if state is not None:
         return state
 
-    # Pull a light trend hint for the new 5-episode arc (optional)
     trend_hint = ""
     try:
         candidates = collect_all_trends(geo="IN")
@@ -105,6 +108,242 @@ def _ensure_active_series(job_id: str) -> SeriesState:
     return state
 
 
+def run_drama_slot(
+    store: EventStore,
+    config: dict,
+    job_id: str,
+    slot_date: str,
+    slot_index: int,
+    work_dir: Path,
+) -> None:
+    series = _ensure_active_series(job_id)
+
+    ep_prompt = build_episode_prompt(series)
+    episode, provider, model = _generate_json_with_llm(ep_prompt, EpisodeScript)
+    (work_dir / "episode_script.json").write_text(
+        episode.model_dump_json(indent=2), encoding="utf-8"
+    )
+
+    store.append_and_push_event(
+        "STATE_CHANGED",
+        job_id=job_id,
+        payload={
+            "status": "SCRIPTED",
+            "slot_date": slot_date,
+            "slot_index": slot_index,
+            "category": series.genre,
+            "blueprint": f"drama_ep_{series.episode_number}",
+            "topic": f"{series.series_title} - EP {series.episode_number}",
+        },
+    )
+
+    merged_audio, timed_beats = synthesize_episode_audio(
+        series, episode.beats, work_dir
+    )
+
+    kf_dir = work_dir / "keyframes"
+    keyframe_paths = []
+    for b in timed_beats:
+        kf_prompt = build_keyframe_prompt(series, b.scene_action, b.speaker)
+        kf_path = kf_dir / f"beat_{b.index:02d}.jpg"
+        generate_vertical_keyframe(kf_prompt, kf_path)
+        keyframe_paths.append(kf_path)
+
+    ass_path = build_drama_ass(
+        hook_banner=episode.hook_banner,
+        episode_num=series.episode_number,
+        timed_beats=timed_beats,
+        out_ass=work_dir / "drama.ass",
+    )
+
+    output_mp4 = work_dir / "final_short.mp4"
+    render_drama_episode(
+        keyframe_paths=keyframe_paths,
+        timed_beats=timed_beats,
+        merged_audio=merged_audio,
+        ass_path=ass_path,
+        output_mp4=output_mp4,
+    )
+    store.append_and_push_event(
+        "STATE_CHANGED", job_id=job_id, payload={"status": "RENDERED"}
+    )
+
+    res_cfg = config["media"]["resolution"]
+    ok_tech, tech_msg = validate_rendered_video(
+        output_mp4,
+        min_duration=15,
+        max_duration=59,
+        expected_w=res_cfg["width"],
+        expected_h=res_cfg["height"],
+    )
+    if not ok_tech:
+        raise RuntimeError(f"FFprobe gate failed: {tech_msg}")
+
+    store.append_and_push_event(
+        "STATE_CHANGED", job_id=job_id, payload={"status": "VALIDATED"}
+    )
+
+    next_label = (
+        f"Episode {series.episode_number + 1}"
+        if series.episode_number < series.max_episodes
+        else "the next series"
+    )
+    metadata = {
+        "title": f"{series.series_title} | EP {series.episode_number}: {episode.episode_title}"[:98],
+        "description": (
+            f"{episode.description}\n\n"
+            f"Series: {series.series_title} (Episode {series.episode_number}/{series.max_episodes})\n"
+            f"Follow for {next_label}!\n"
+            f"#shorts #aidrama #shortdrama #storytime"
+        ),
+        "tags": episode.tags or ["shorts", "aidrama", "shortdrama", "storytime"],
+        "contains_synthetic_media": True,
+    }
+
+    video_id = upload_and_verify_short(
+        store=store,
+        job_id=job_id,
+        video_path=output_mp4,
+        metadata=metadata,
+        privacy_status="public",
+    )
+    advance_or_reset_series(series, episode.cliffhanger_summary)
+    print(
+        f"[SUCCESS][DRAMA] {job_id} ({series.series_title} EP {series.episode_number}) "
+        f"published as https://youtube.com/shorts/{video_id} ({provider}/{model})"
+    )
+
+
+def run_trending_slot(
+    store: EventStore,
+    config: dict,
+    job_id: str,
+    slot_date: str,
+    slot_index: int,
+    work_dir: Path,
+) -> None:
+    candidates = collect_all_trends(geo="IN")
+    # Filter out bare names with little/no context so the LLM never writes meta RSS filler
+    rich_candidates = [c for c in candidates if len((c.summary or "").strip()) >= 80]
+    pool = rich_candidates if rich_candidates else candidates
+
+    selected = score_and_select_topic(pool, config, store, slot_index)
+    if not selected:
+        raise RuntimeError("No candidate topic passed scoring and similarity checks.")
+
+    cur = store.conn.cursor()
+    cur.execute(
+        "SELECT blueprint FROM jobs WHERE blueprint IS NOT NULL ORDER BY updated_at DESC LIMIT 1"
+    )
+    last_bp_row = cur.fetchone()
+    blueprint = pick_next_blueprint(
+        config["media"]["blueprints"],
+        last_bp_row["blueprint"] if last_bp_row else None,
+    )
+
+    prompt = build_script_prompt(
+        topic_title=selected.candidate.title,
+        topic_summary=selected.candidate.summary,
+        source_url=selected.candidate.url,
+        category_type=selected.category_type,
+        blueprint=blueprint,
+    )
+    script, provider, model = generate_script_with_failover(prompt)
+    (work_dir / "script.json").write_text(script.model_dump_json(indent=2), encoding="utf-8")
+
+    store.append_and_push_event(
+        "STATE_CHANGED",
+        job_id=job_id,
+        payload={
+            "status": "SCRIPTED",
+            "slot_date": slot_date,
+            "slot_index": slot_index,
+            "category": selected.category_name,
+            "blueprint": blueprint,
+            "topic": selected.candidate.title,
+        },
+    )
+    store.append_and_push_event(
+        "TOPIC_RECORDED",
+        job_id=job_id,
+        payload={
+            "category": selected.category_name,
+            "topic": selected.candidate.title,
+            "embedding_model": selected.embedding_model_tag,
+            "embedding": selected.embedding,
+        },
+    )
+
+    voice = pick_voice(config["media"]["tts_voices"])
+    audio_path, tts_used = synthesize_narration(
+        script.narration, work_dir / "narration.mp3", voice=voice
+    )
+    # 7 clips per Short (~4-5s per cut) for tighter pacing
+    assets = fetch_broll_clips(
+        script.broll_queries, work_dir / "broll", store, job_id, target_count=7
+    )
+    if not assets:
+        raise RuntimeError("No policy-safe B-roll clips available.")
+
+    ass_path = generate_ass_subtitles(
+        audio_path, work_dir / "subtitles.ass", blueprint=blueprint
+    )
+
+    output_mp4 = work_dir / "final_short.mp4"
+    render_vertical_short(
+        [a.local_path for a in assets], audio_path, ass_path, output_mp4
+    )
+    store.append_and_push_event(
+        "STATE_CHANGED", job_id=job_id, payload={"status": "RENDERED"}
+    )
+
+    dur_cfg = config["media"]["duration_bounds_sec"]
+    res_cfg = config["media"]["resolution"]
+    ok_tech, tech_msg = validate_rendered_video(
+        output_mp4,
+        min_duration=dur_cfg["min"],
+        max_duration=dur_cfg["max"],
+        expected_w=res_cfg["width"],
+        expected_h=res_cfg["height"],
+    )
+    if not ok_tech:
+        raise RuntimeError(f"FFprobe gate failed: {tech_msg}")
+
+    attributions = [a.attribution for a in assets]
+    ok_policy, policy_msg = run_policy_gate(
+        script=script,
+        source_summary=selected.candidate.summary,
+        category_type=selected.category_type,
+        recent_hooks=[],
+        broll_attributions=attributions,
+    )
+    if not ok_policy:
+        raise RuntimeError(f"Policy gate failed: {policy_msg}")
+
+    store.append_and_push_event(
+        "STATE_CHANGED", job_id=job_id, payload={"status": "VALIDATED"}
+    )
+
+    metadata = {
+        "title": script.title,
+        "description": f"{script.description}\n\nCredits:\n" + "\n".join(attributions),
+        "tags": script.tags,
+        "contains_synthetic_media": script.contains_synthetic_media,
+    }
+
+    video_id = upload_and_verify_short(
+        store=store,
+        job_id=job_id,
+        video_path=output_mp4,
+        metadata=metadata,
+        privacy_status="public",
+    )
+    print(
+        f"[SUCCESS][TRENDING] {job_id} ({selected.category_name}) "
+        f"published as https://youtube.com/shorts/{video_id} ({provider}/{model}, {tts_used})"
+    )
+
+
 def main() -> None:
     paused, pause_reason = is_pipeline_paused()
     if paused:
@@ -131,109 +370,10 @@ def main() -> None:
         sys.exit(0)
 
     try:
-        # 1. Load or create active 5-episode series arc
-        series = _ensure_active_series(job_id)
-
-        # 2. Generate multi-voice episode script (6-8 beats)
-        ep_prompt = build_episode_prompt(series)
-        episode, provider, model = _generate_json_with_llm(ep_prompt, EpisodeScript)
-        (work_dir / "episode_script.json").write_text(
-            episode.model_dump_json(indent=2), encoding="utf-8"
-        )
-
-        store.append_and_push_event(
-            "STATE_CHANGED",
-            job_id=job_id,
-            payload={
-                "status": "SCRIPTED",
-                "slot_date": slot_date,
-                "slot_index": slot_index,
-                "category": series.genre,
-                "blueprint": f"drama_ep_{series.episode_number}",
-                "topic": f"{series.series_title} - EP {series.episode_number}",
-            },
-        )
-
-        # 3. Synthesize multi-voice Edge-TTS audio & capture exact beat timestamps
-        merged_audio, timed_beats = synthesize_episode_audio(
-            series, episode.beats, work_dir
-        )
-
-        # 4. Generate consistent 9:16 vertical AI keyframes (one per beat)
-        kf_dir = work_dir / "keyframes"
-        keyframe_paths = []
-        for b in timed_beats:
-            kf_prompt = build_keyframe_prompt(series, b.scene_action, b.speaker)
-            kf_path = kf_dir / f"beat_{b.index:02d}.jpg"
-            generate_vertical_keyframe(kf_prompt, kf_path)
-            keyframe_paths.append(kf_path)
-
-        # 5. Build top hook banner + italic lower-third .ass subtitles
-        ass_path = build_drama_ass(
-            hook_banner=episode.hook_banner,
-            episode_num=series.episode_number,
-            timed_beats=timed_beats,
-            out_ass=work_dir / "drama.ass",
-        )
-
-        # 6. Render Ken Burns vertical MP4
-        output_mp4 = work_dir / "final_short.mp4"
-        render_drama_episode(
-            keyframe_paths=keyframe_paths,
-            timed_beats=timed_beats,
-            merged_audio=merged_audio,
-            ass_path=ass_path,
-            output_mp4=output_mp4,
-        )
-        store.append_and_push_event(
-            "STATE_CHANGED", job_id=job_id, payload={"status": "RENDERED"}
-        )
-
-        # 7. FFprobe technical gate
-        res_cfg = config["media"]["resolution"]
-        ok_tech, tech_msg = validate_rendered_video(
-            output_mp4,
-            min_duration=15,
-            max_duration=59,
-            expected_w=res_cfg["width"],
-            expected_h=res_cfg["height"],
-        )
-        if not ok_tech:
-            raise RuntimeError(f"FFprobe gate failed: {tech_msg}")
-
-        store.append_and_push_event(
-            "STATE_CHANGED", job_id=job_id, payload={"status": "VALIDATED"}
-        )
-
-        # 8. Upload idempotently to YouTube Shorts
-        title = f"{series.series_title} | EP {series.episode_number}: {episode.episode_title}"[:98]
-        description = (
-            f"{episode.description}\n\n"
-            f"Series: {series.series_title} (Episode {series.episode_number}/{series.max_episodes})\n"
-            f"Follow for Episode {series.episode_number + 1 if series.episode_number < series.max_episodes else 'the next series'}!\n"
-            f"#shorts #aidrama #shortdrama #storytime"
-        )
-        metadata = {
-            "title": title,
-            "description": description,
-            "tags": episode.tags or ["shorts", "aidrama", "shortdrama", "storytime"],
-            "contains_synthetic_media": True,
-        }
-
-        video_id = upload_and_verify_short(
-            store=store,
-            job_id=job_id,
-            video_path=output_mp4,
-            metadata=metadata,
-            privacy_status="public",
-        )
-
-        # 9. Advance episode counter & save cliffhanger for the next slot
-        advance_or_reset_series(series, episode.cliffhanger_summary)
-        print(
-            f"[SUCCESS] {job_id} ({series.series_title} EP {series.episode_number}) "
-            f"published as https://youtube.com/shorts/{video_id} ({provider}/{model})"
-        )
+        if slot_index in DRAMA_SLOTS:
+            run_drama_slot(store, config, job_id, slot_date, slot_index, work_dir)
+        else:
+            run_trending_slot(store, config, job_id, slot_date, slot_index, work_dir)
 
     except QuotaExhaustedError as exc:
         print(f"[QUOTA_STOP] {exc}")
@@ -253,5 +393,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-    
-
