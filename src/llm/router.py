@@ -1,9 +1,10 @@
 import json
 import os
 import re
-from typing import Tuple
+from typing import Any, Optional, Tuple, Type
 from google import genai
 from openai import OpenAI
+from pydantic import BaseModel
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 from src.llm.prompts import ShortScript
@@ -48,13 +49,20 @@ def _call_groq(prompt: str, model: str) -> str:
     return content
 
 
-def generate_script_with_failover(prompt: str) -> Tuple[ShortScript, str, str]:
+def generate_script_with_failover(
+    prompt: str,
+    schema_cls: Optional[Type[BaseModel]] = None,
+) -> Tuple[Any, str, str]:
     """
     Routes structured script generation to Primary LLM -> Fallback LLM.
-    Returns (validated_script, provider_used, model_used).
+    Accepts an optional Pydantic schema_cls (defaults to ShortScript) so both
+    Trending News and AI Drama episodes can reuse the same failover router.
+    Returns (validated_object, provider_used, model_used).
     """
+    target_schema = schema_cls or ShortScript
+
     primary_provider = os.getenv("PRIMARY_LLM_PROVIDER", "gemini").strip().lower()
-    primary_model = os.getenv("PRIMARY_LLM_MODEL", "gemini-2.5-flash").strip()
+    primary_model = os.getenv("PRIMARY_LLM_MODEL", "gemini-3.5-flash-lite").strip()
     fallback_provider = os.getenv("FALLBACK_LLM_PROVIDER", "groq").strip().lower()
     fallback_model = os.getenv("FALLBACK_LLM_MODEL", "llama-3.3-70b-versatile").strip()
 
@@ -68,8 +76,8 @@ def generate_script_with_failover(prompt: str) -> Tuple[ShortScript, str, str]:
         try:
             raw = _call_gemini(prompt, model) if provider == "gemini" else _call_groq(prompt, model)
             parsed = json.loads(_extract_json_block(raw))
-            script = ShortScript.model_validate(parsed)
-            return script, provider, model
+            validated = target_schema.model_validate(parsed)
+            return validated, provider, model
         except Exception as exc:
             errors.append(f"{provider}/{model}: {exc}")
             print(f"[WARN] LLM attempt failed ({provider}/{model}): {exc}")
