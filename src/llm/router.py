@@ -7,6 +7,7 @@ from typing import Any, List, Optional, Tuple, Type
 from zoneinfo import ZoneInfo
 
 from google import genai
+from google.genai import types
 from openai import OpenAI
 from pydantic import BaseModel
 from tenacity import retry, stop_after_attempt, wait_exponential
@@ -77,7 +78,7 @@ def _save_rotation_index(next_idx: int, last_model: str) -> None:
             encoding="utf-8",
         )
     except Exception as exc:
-        print(f"[WARN] Could not save LLM rotation state: {exc}")
+        print(f"[WARN] Could not save LLM rotation state: {exc}", flush=True)
 
 
 def _get_rotated_gemini_models() -> Tuple[List[str], int]:
@@ -91,7 +92,10 @@ def _call_gemini(prompt: str, model: str) -> str:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise ValueError("GEMINI_API_KEY is not set.")
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=30000),  # 30s timeout in milliseconds
+    )
     resp = client.models.generate_content(model=model, contents=prompt)
     if not resp.text:
         raise RuntimeError("Gemini returned an empty response.")
@@ -174,6 +178,7 @@ def generate_script_with_failover(
 
     errors: List[str] = []
     for offset, (provider, model) in enumerate(attempts):
+        print(f"[LLM] Trying {provider}/{model}...", flush=True)
         try:
             if provider == "gemini":
                 raw = _call_gemini(prompt, model)
@@ -193,6 +198,6 @@ def generate_script_with_failover(
             return validated, provider, model
         except Exception as exc:
             errors.append(f"{provider}/{model}: {exc}")
-            print(f"[WARN] LLM attempt failed ({provider}/{model}): {exc}")
+            print(f"[WARN] LLM attempt failed ({provider}/{model}): {exc}", flush=True)
 
     raise RuntimeError(f"All LLM providers failed: {' | '.join(errors)}")

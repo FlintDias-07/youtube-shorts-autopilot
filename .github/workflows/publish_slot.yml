@@ -25,6 +25,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -68,4 +69,4 @@ jobs:
           PIPELINE_PAUSED: ${{ vars.PIPELINE_PAUSED || 'false' }}
           MANUAL_SLOT_INDEX: ${{ github.event.inputs.slot_index || '' }}
           SCHEDULE_CRON: ${{ github.event.schedule || '' }}
-        run: python -m src.main_slot
+        run: python -u -m src.main_slot
