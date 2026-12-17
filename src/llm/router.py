@@ -1,7 +1,11 @@
 import json
 import os
 import re
-from typing import Any, Optional, Tuple, Type
+from datetime import datetime
+from pathlib import Path
+from typing import Any, List, Optional, Tuple, Type
+from zoneinfo import ZoneInfo
+
 from google import genai
 from openai import OpenAI
 from pydantic import BaseModel
@@ -9,11 +13,77 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 
 from src.llm.prompts import ShortScript
 
+ROTATION_STATE_PATH = Path("state/llm_rotation.json")
+
+DEFAULT_GEMINI_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3.6-flash",
+    "gemini-3.8-flash",
+    "gemini-4-hydrogen",
+]
+
+DEFAULT_OPENROUTER_MODELS = [
+    "google/gemma-4-31b-it:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "z-ai/glm-5.3:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "liquid/lfm-3-1.7b:free",
+]
+
 
 def _extract_json_block(raw_text: str) -> str:
     text = raw_text.strip()
     match = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, flags=re.DOTALL)
     return match.group(1) if match else text
+
+
+def _get_gemini_pool() -> List[str]:
+    env_pool = os.getenv("GEMINI_ROUND_ROBIN_MODELS", "").strip()
+    if env_pool:
+        models = [m.strip() for m in env_pool.split(",") if m.strip()]
+        if models:
+            return models
+    return DEFAULT_GEMINI_MODELS
+
+
+def _load_rotation_index(pool_size: int) -> int:
+    if ROTATION_STATE_PATH.exists():
+        try:
+            data = json.loads(ROTATION_STATE_PATH.read_text(encoding="utf-8"))
+            idx = int(data.get("next_index", 0))
+            return idx % pool_size
+        except Exception:
+            pass
+    # Deterministic fallback when state file isn't present yet
+    now = datetime.now(ZoneInfo("Asia/Kolkata"))
+    slot_raw = os.getenv("MANUAL_SLOT_INDEX", "").strip()
+    slot_idx = int(slot_raw) if slot_raw.isdigit() else 1
+    return (now.timetuple().tm_yday + slot_idx) % pool_size
+
+
+def _save_rotation_index(next_idx: int, last_model: str) -> None:
+    try:
+        ROTATION_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        ROTATION_STATE_PATH.write_text(
+            json.dumps(
+                {
+                    "next_index": next_idx,
+                    "last_model": last_model,
+                    "updated_at": datetime.now(ZoneInfo("UTC")).isoformat(),
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+    except Exception as exc:
+        print(f"[WARN] Could not save LLM rotation state: {exc}")
+
+
+def _get_rotated_gemini_models() -> Tuple[List[str], int]:
+    pool = _get_gemini_pool()
+    start = _load_rotation_index(len(pool))
+    return pool[start:] + pool[:start], start
 
 
 @retry(stop=stop_after_attempt(2), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
@@ -26,6 +96,29 @@ def _call_gemini(prompt: str, model: str) -> str:
     if not resp.text:
         raise RuntimeError("Gemini returned an empty response.")
     return resp.text
+
+
+@retry(stop=stop_after_attempt(2), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
+def _call_openrouter(prompt: str, model: str) -> str:
+    api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+    if not api_key:
+        raise ValueError("OPENROUTER_API_KEY is not set.")
+    client = OpenAI(api_key=api_key, base_url="https://openrouter.ai/api/v1")
+    fallback_models = [m for m in DEFAULT_OPENROUTER_MODELS if m != model][:3]
+    resp = client.chat.completions.create(
+        model=model,
+        extra_body={"models": fallback_models},
+        messages=[
+            {"role": "system", "content": "Return only valid JSON matching the requested schema."},
+            {"role": "user", "content": prompt},
+        ],
+        temperature=0.6,
+        timeout=30,
+    )
+    content = resp.choices[0].message.content
+    if not content:
+        raise RuntimeError("OpenRouter returned an empty response.")
+    return content
 
 
 @retry(stop=stop_after_attempt(2), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
@@ -54,29 +147,48 @@ def generate_script_with_failover(
     schema_cls: Optional[Type[BaseModel]] = None,
 ) -> Tuple[Any, str, str]:
     """
-    Routes structured script generation to Primary LLM -> Fallback LLM.
-    Accepts an optional Pydantic schema_cls (defaults to ShortScript) so both
-    Trending News and AI Drama episodes can reuse the same failover router.
+    Routes structured script generation through:
+      1. Gemini round-robin pool
+      2. OpenRouter fallback with server-side :free model fallback list (if OPENROUTER_API_KEY is set)
+      3. Groq fallback (if GROQ_API_KEY is set)
+    Accepts an optional Pydantic schema_cls (defaults to ShortScript).
     Returns (validated_object, provider_used, model_used).
     """
     target_schema = schema_cls or ShortScript
 
-    primary_provider = os.getenv("PRIMARY_LLM_PROVIDER", "gemini").strip().lower()
-    primary_model = os.getenv("PRIMARY_LLM_MODEL", "gemini-3.5-flash-lite").strip()
-    fallback_provider = os.getenv("FALLBACK_LLM_PROVIDER", "groq").strip().lower()
-    fallback_model = os.getenv("FALLBACK_LLM_MODEL", "llama-3.3-70b-versatile").strip()
+    rotated_gemini, start_idx = _get_rotated_gemini_models()
+    attempts: List[Tuple[str, str]] = [("gemini", m) for m in rotated_gemini]
 
-    attempts = [
-        (primary_provider, primary_model),
-        (fallback_provider, fallback_model),
-    ]
+    openrouter_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+    if openrouter_key:
+        openrouter_model = os.getenv(
+            "OPENROUTER_MODEL", DEFAULT_OPENROUTER_MODELS[0]
+        ).strip()
+        attempts.append(("openrouter", openrouter_model))
 
-    errors = []
-    for provider, model in attempts:
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    if groq_key:
+        fallback_model = os.getenv("FALLBACK_LLM_MODEL", "llama-3.3-70b-versatile").strip()
+        attempts.append(("groq", fallback_model))
+
+    errors: List[str] = []
+    for offset, (provider, model) in enumerate(attempts):
         try:
-            raw = _call_gemini(prompt, model) if provider == "gemini" else _call_groq(prompt, model)
+            if provider == "gemini":
+                raw = _call_gemini(prompt, model)
+            elif provider == "openrouter":
+                raw = _call_openrouter(prompt, model)
+            else:
+                raw = _call_groq(prompt, model)
+
             parsed = json.loads(_extract_json_block(raw))
             validated = target_schema.model_validate(parsed)
+
+            # Advance round-robin pointer for the next run
+            pool_size = len(rotated_gemini)
+            next_idx = (start_idx + (offset if provider == "gemini" else 0) + 1) % pool_size
+            _save_rotation_index(next_idx, f"{provider}/{model}")
+
             return validated, provider, model
         except Exception as exc:
             errors.append(f"{provider}/{model}: {exc}")

@@ -2,11 +2,11 @@ name: Publish YouTube Short Slot
 
 on:
   schedule:
-    - cron: "0 3 * * *"
-    - cron: "0 6 * * *"
-    - cron: "0 9 * * *"
-    - cron: "0 12 * * *"
-    - cron: "0 15 * * *"
+    - cron: "17 3 * * *"
+    - cron: "17 6 * * *"
+    - cron: "17 9 * * *"
+    - cron: "17 12 * * *"
+    - cron: "17 15 * * *"
   workflow_dispatch:
     inputs:
       slot_index:
@@ -55,6 +55,8 @@ jobs:
           PRIMARY_LLM_PROVIDER: ${{ secrets.PRIMARY_LLM_PROVIDER || 'gemini' }}
           PRIMARY_LLM_MODEL: ${{ secrets.PRIMARY_LLM_MODEL || 'gemini-3.5-flash-lite' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ secrets.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct:free' }}
           FALLBACK_LLM_PROVIDER: ${{ secrets.FALLBACK_LLM_PROVIDER || 'groq' }}
           FALLBACK_LLM_MODEL: ${{ secrets.FALLBACK_LLM_MODEL || 'openai/gpt-oss-120b' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
