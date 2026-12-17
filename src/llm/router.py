@@ -104,17 +104,20 @@ def _call_openrouter(prompt: str, model: str) -> str:
     if not api_key:
         raise ValueError("OPENROUTER_API_KEY is not set.")
     client = OpenAI(api_key=api_key, base_url="https://openrouter.ai/api/v1")
-    fallback_models = [m for m in DEFAULT_OPENROUTER_MODELS if m != model][:3]
-    resp = client.chat.completions.create(
-        model=model,
-        extra_body={"models": fallback_models},
-        messages=[
+    kwargs = {
+        "model": model,
+        "messages": [
             {"role": "system", "content": "Return only valid JSON matching the requested schema."},
             {"role": "user", "content": prompt},
         ],
-        temperature=0.6,
-        timeout=30,
-    )
+        "temperature": 0.6,
+        "timeout": 30,
+    }
+    if model != "openrouter/free":
+        kwargs["extra_body"] = {
+            "models": [m for m in DEFAULT_OPENROUTER_MODELS if m != model][:3]
+        }
+    resp = client.chat.completions.create(**kwargs)
     content = resp.choices[0].message.content
     if not content:
         raise RuntimeError("OpenRouter returned an empty response.")
@@ -149,7 +152,7 @@ def generate_script_with_failover(
     """
     Routes structured script generation through:
       1. Gemini round-robin pool
-      2. OpenRouter fallback with server-side :free model fallback list (if OPENROUTER_API_KEY is set)
+      2. OpenRouter fallback (uses openrouter/free by default, or server-side :free fallback list)
       3. Groq fallback (if GROQ_API_KEY is set)
     Accepts an optional Pydantic schema_cls (defaults to ShortScript).
     Returns (validated_object, provider_used, model_used).
@@ -161,9 +164,7 @@ def generate_script_with_failover(
 
     openrouter_key = os.getenv("OPENROUTER_API_KEY", "").strip()
     if openrouter_key:
-        openrouter_model = os.getenv(
-            "OPENROUTER_MODEL", DEFAULT_OPENROUTER_MODELS[0]
-        ).strip()
+        openrouter_model = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip()
         attempts.append(("openrouter", openrouter_model))
 
     groq_key = os.getenv("GROQ_API_KEY", "").strip()
