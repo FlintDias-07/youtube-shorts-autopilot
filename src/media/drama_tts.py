@@ -32,8 +32,13 @@ def _probe_duration(media_path: Path) -> float:
 
 
 async def _synth_line(text: str, voice: str, out_path: Path) -> None:
-    communicate = edge_tts.Communicate(text, voice=voice, rate="+6%")
-    await communicate.save(str(out_path))
+    try:
+        communicate = edge_tts.Communicate(text, voice=voice, rate="+6%")
+        await communicate.save(str(out_path))
+    except Exception as exc:
+        print(f"[WARN] edge-tts failed ({exc}), falling back to gTTS...", flush=True)
+        from gtts import gTTS
+        gTTS(text=text, lang="en", slow=False).save(str(out_path))
 
 
 def synthesize_episode_audio(

@@ -18,7 +18,7 @@ fastembed==0.4.2
 numpy==1.26.4
 
 # Text-to-Speech (Primary + Fallback)
-edge-tts==6.1.19
+edge-tts>=7.0.0
 gTTS==2.5.4
 
 # Speech-to-Text Alignment (Word-Level Subtitles)
