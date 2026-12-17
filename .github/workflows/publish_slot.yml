@@ -1,0 +1,69 @@
+name: Publish YouTube Short Slot
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+    - cron: "0 6 * * *"
+    - cron: "0 9 * * *"
+    - cron: "0 12 * * *"
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+    inputs:
+      slot_index:
+        description: "Slot index to run (1-5)"
+        required: true
+        default: "1"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: youtube-shorts-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg and subtitle fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-liberation
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Configure Git bot identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Execute publishing slot
+        env:
+          PRIMARY_LLM_PROVIDER: ${{ secrets.PRIMARY_LLM_PROVIDER || 'gemini' }}
+          PRIMARY_LLM_MODEL: ${{ secrets.PRIMARY_LLM_MODEL || 'gemini-2.5-flash' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FALLBACK_LLM_PROVIDER: ${{ secrets.FALLBACK_LLM_PROVIDER || 'groq' }}
+          FALLBACK_LLM_MODEL: ${{ secrets.FALLBACK_LLM_MODEL || 'openai/gpt-oss-120b' }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          PIPELINE_PAUSED: ${{ vars.PIPELINE_PAUSED || 'false' }}
+          MANUAL_SLOT_INDEX: ${{ github.event.inputs.slot_index || '' }}
+          SCHEDULE_CRON: ${{ github.event.schedule || '' }}
+        run: python -m src.main_slot
