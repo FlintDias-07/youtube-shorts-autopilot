@@ -55,14 +55,7 @@ def resolve_slot_index() -> int:
 
 
 def _generate_json_with_llm(prompt: str, schema_cls):
-    raw, provider, model = generate_script_with_failover(prompt)
-    if isinstance(raw, schema_cls):
-        return raw, provider, model
-    if isinstance(raw, str):
-        return schema_cls.model_validate_json(raw), provider, model
-    if hasattr(raw, "model_dump"):
-        return schema_cls.model_validate(raw.model_dump()), provider, model
-    return schema_cls.model_validate(raw), provider, model
+    return generate_script_with_failover(prompt, schema_cls=schema_cls)
 
 
 def _ensure_active_series(job_id: str) -> SeriesState:
