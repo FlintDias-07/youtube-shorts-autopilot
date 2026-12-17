@@ -1,3 +1,4 @@
+import json
 from typing import List
 from pydantic import BaseModel, Field
 from src.state.series_registry import DEFAULT_VOICE_POOL, SeriesState
@@ -30,6 +31,7 @@ class NewSeriesPitch(BaseModel):
 
 
 def build_new_series_prompt(trend_hint: str = "") -> str:
+    schema_json = json.dumps(NewSeriesPitch.model_json_schema(), indent=2)
     return f"""You are a showrunner creating a viral 5-part vertical YouTube Shorts drama series.
 Trend inspiration (optional): {trend_hint or "betrayal, secret identity, or high-stakes family/workplace drama"}.
 
@@ -39,6 +41,9 @@ Return ONLY valid JSON matching NewSeriesPitch:
 - premise: 2-sentence conflict that demands 5 cliffhanger episodes
 - characters: EXACTLY 3 characters with keys "role" ("protagonist", "antagonist", "supporting"),
   "name", and "appearance" (very specific age, hair color/style, outfit color so AI images stay consistent).
+
+STRICT JSON SCHEMA:
+{schema_json}
 """
 
 
@@ -61,6 +66,8 @@ def build_episode_prompt(state: SeriesState) -> str:
         + "."
     )
 
+    schema_json = json.dumps(EpisodeScript.model_json_schema(), indent=2)
+
     return f"""Write Episode {state.episode_number} of {state.max_episodes} for the vertical Shorts drama:
 Series Title: {state.series_title}
 Genre: {state.genre}
@@ -76,6 +83,16 @@ Rules:
 3. Each beat's "text" must be 4–14 words—conversational, emotional, zero filler.
 4. Each beat's "scene_action" must describe the exact camera shot (close-up, over-the-shoulder, wide shot), facial expression, and lighting.
 5. {ending_rule}
+
+STRICT OUTPUT RULES:
+- Return ONLY valid JSON matching the exact schema below (no markdown fences, no extra prose).
+- Top-level keys MUST be: episode_title, hook_banner, beats, cliffhanger_summary, description, tags.
+- Each item in "beats" MUST have:
+  - "speaker": string (e.g. "narrator", "protagonist", "antagonist", or "supporting")
+  - "text": string (spoken line)
+  - "scene_action": plain STRING (NOT a nested object/dict)
+
+{schema_json}
 """
 
 

@@ -7,7 +7,6 @@ from typing import Any, List, Optional, Tuple, Type
 from zoneinfo import ZoneInfo
 
 from google import genai
-from google.genai import types
 from openai import OpenAI
 from pydantic import BaseModel
 from tenacity import retry, stop_after_attempt, wait_exponential
@@ -92,10 +91,7 @@ def _call_gemini(prompt: str, model: str) -> str:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise ValueError("GEMINI_API_KEY is not set.")
-    client = genai.Client(
-        api_key=api_key,
-        http_options=types.HttpOptions(timeout=30000),  # 30s timeout in milliseconds
-    )
+    client = genai.Client(api_key=api_key)
     resp = client.models.generate_content(model=model, contents=prompt)
     if not resp.text:
         raise RuntimeError("Gemini returned an empty response.")
