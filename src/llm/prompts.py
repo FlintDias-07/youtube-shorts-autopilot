@@ -1,51 +1,56 @@
-from typing import Dict, List
+import json
+from typing import List, Optional
 from pydantic import BaseModel, Field
 
-BLUEPRINT_GUIDES: Dict[str, str] = {
-    "myth_vs_fact": (
-        "Structure as a crisp Myth vs. Fact contrast: "
-        "1) Open directly with the widespread misconception, "
-        "2) Reveal what the evidence actually shows, "
-        "3) End with a memorable 1-sentence takeaway."
+
+class ShortScript(BaseModel):
+    title: str = Field(description="Catchy YouTube Shorts title under 70 characters")
+    hook: str = Field(description="Opening 3-second spoken hook under 12 words")
+    narration: str = Field(
+        description="Full spoken script (80-120 words, 30-45 seconds), conversational and punchy"
+    )
+    description: str = Field(description="Short 1-2 sentence YouTube description with relevant hashtags")
+    tags: List[str] = Field(description="5-8 relevant lowercase tags")
+    broll_queries: List[str] = Field(
+        description="EXACTLY 7 concrete, filmable 2-3 word stock video queries"
+    )
+    contains_synthetic_media: bool = Field(default=True)
+
+
+CATEGORY_ANGLES = {
+    "gaming": (
+        "Focus on why gamers care: unexpected updates, hidden details, "
+        "record-breaking moments, or a bold hot take."
     ),
-    "data_breakdown": (
-        "Structure as a sharp Data Breakdown: "
-        "1) Lead with the single most surprising number from the source, "
-        "2) Explain why that metric matters in plain language, "
-        "3) Conclude with what to watch next."
+    "technology": (
+        "Focus on the real-world impact for everyday users: what changed, "
+        "why it matters right now, or a surprising downside."
     ),
-    "sixty_second_timeline": (
-        "Structure as a fast Timeline Progression: "
-        "1) State the turning point, "
-        "2) Move through 3 quick chronological beats, "
-        "3) Close with the present-day impact."
+    "indian_movies": (
+        "Focus on audience buzz, box-office surprise, casting twist, "
+        "or why people are loving/debating this release."
     ),
-    "contrarian_hook": (
-        "Structure as a Contrarian Hook: "
-        "1) Open with a calm counter-intuitive statement grounded in the source, "
-        "2) Back it up with 2 concrete facts, "
-        "3) Wrap with a thought-provoking question."
+    "sports": (
+        "Focus on the turning point, underdog moment, shocking stat, "
+        "or rivalry drama—not just a dry scoreboard readout."
+    ),
+    "politics_reforms": (
+        "Stay neutral and factual. Explain clearly in plain language "
+        "how this rule, policy, or decision affects ordinary citizens."
     ),
 }
 
 
-class ShortScript(BaseModel):
-    title: str = Field(..., max_length=95)
-    description: str = Field(..., max_length=1500)
-    tags: List[str] = Field(..., min_length=3, max_length=12)
-    hook: str
-    narration: str = Field(..., description="Spoken script between 70 and 130 words (approx 28-52s)")
-    broll_queries: List[str] = Field(..., min_length=3, max_length=6)
-    source_claims: List[str] = Field(
-        default_factory=list,
-        description="Exact factual claims used in narration that trace back to the source summary",
-    )
-    contains_synthetic_media: bool = True
-
-
-def pick_next_blueprint(blueprints: List[str], last_blueprint: str | None) -> str:
-    pool = [b for b in blueprints if b != last_blueprint] or blueprints
-    return pool[0]
+def pick_next_blueprint(
+    blueprints: List[str], last_blueprint: Optional[str] = None
+) -> str:
+    """Rotates cleanly through narrative blueprints so consecutive Shorts never feel identical."""
+    if not blueprints:
+        return "hook_fact_takeaway"
+    if last_blueprint not in blueprints:
+        return blueprints[0]
+    next_idx = (blueprints.index(last_blueprint) + 1) % len(blueprints)
+    return blueprints[next_idx]
 
 
 def build_script_prompt(
@@ -55,30 +60,28 @@ def build_script_prompt(
     category_type: str,
     blueprint: str,
 ) -> str:
-    guide = BLUEPRINT_GUIDES.get(blueprint, BLUEPRINT_GUIDES["data_breakdown"])
-    return f"""You are writing a concise, factual, original YouTube Short script.
+    angle = CATEGORY_ANGLES.get(
+        category_type,
+        "Explain what happened and why people are talking about it in a warm, engaging way.",
+    )
+    schema_json = json.dumps(ShortScript.model_json_schema(), indent=2)
 
-Topic: {topic_title}
-Category Type: {category_type}
-Source Summary: {topic_summary or "No extra summary provided; stick to conservative, well-established facts only."}
+    return f"""You are a top YouTube Shorts storyteller. Turn the news story below into a 30–45 second script that feels human, interesting, and genuinely worth watching.
+
+Category: {category_type}
+Storytelling Angle: {angle}
+Style Blueprint: {blueprint}
+Source Title: {topic_title}
+Source Summary: {topic_summary}
 Source URL: {source_url}
 
-Mandatory Blueprint ({blueprint}):
-{guide}
-
-Rules:
-- Keep narration strictly between 75 and 125 spoken words (~30 to 50 seconds).
-- Avoid cliché openers like "Did you know" or "Hey guys".
-- Do NOT invent statistics, dates, or quotes absent from the Source Summary.
-- Return ONLY valid JSON matching these exact keys:
-  {{
-    "title": "Punchy title under 90 chars",
-    "description": "2-sentence description including source link if available + #Shorts",
-    "tags": ["tag1", "tag2", "tag3", "tag4"],
-    "hook": "First sentence of the narration",
-    "narration": "Full spoken script with natural punctuation",
-    "broll_queries": ["specific vertical visual 1", "visual 2", "visual 3", "visual 4"],
-    "source_claims": ["Claim 1 grounded in source", "Claim 2 grounded in source"],
-    "contains_synthetic_media": true
-  }}
+STRICT RULES:
+1. ZERO META-LANGUAGE: Never mention "Google Trends", "RSS feed", "search queries", "according to this article", or "this source". Tell the story directly to the viewer.
+2. 3-SECOND HOOK: Start with a single punchy sentence under 12 words that states a surprising fact, contradiction, or clear payoff. No "Hey guys" or slow intros.
+3. ONE CLEAR STORY: Do not read a dry headline list. Give 2–3 concrete facts in plain, conversational English with short active sentences (80–120 words total).
+4. ENGAGING ENDING: End with a sharp takeaway or a brief debate/opinion question that encourages viewers to comment (e.g., "Would you agree with this move?").
+5. LITERAL B-ROLL QUERIES: Output EXACTLY 7 items in `broll_queries`. Each MUST be 2–3 concrete, filmable physical nouns (e.g., "gaming controller neon", "cinema audience dark", "cricket stadium crowd", "smartphone screen hands"). Never use abstract words like "innovation", "controversy", or "growth".
+6. FACTUALITY: Only use facts supported by the Source Summary above. Do not invent quotes or numbers.
+7. OUTPUT FORMAT: Return ONLY valid JSON matching this schema (no markdown fences, no extra prose):
+{schema_json}
 """
