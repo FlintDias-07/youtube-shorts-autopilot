@@ -1,12 +1,6 @@
 name: Publish YouTube Short Slot
 
 on:
-  schedule:
-    - cron: "17 3 * * *"
-    - cron: "17 6 * * *"
-    - cron: "17 9 * * *"
-    - cron: "17 12 * * *"
-    - cron: "17 15 * * *"
   workflow_dispatch:
     inputs:
       slot_index:
