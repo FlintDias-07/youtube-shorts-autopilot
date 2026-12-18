@@ -59,3 +59,4 @@
 {"event_id":"1d16ecdb011e297c","ts":"2026-12-18T01:20:10.024175-08:00","pacific_date":"2026-12-18","event_type":"VIDEO_ID_ASSIGNED","job_id":"2026-12-18-short-03","payload":{"video_id":"c-zJuNF3uVI"}}
 {"event_id":"cc75302d7f0256d1","ts":"2026-12-18T01:20:27.300899-08:00","pacific_date":"2026-12-18","event_type":"QUOTA_CONSUMED","job_id":"2026-12-18-short-03","payload":{"shared_units":1}}
 {"event_id":"2595ca12918e5742","ts":"2026-12-18T01:20:32.469640-08:00","pacific_date":"2026-12-18","event_type":"STATE_CHANGED","job_id":"2026-12-18-short-03","payload":{"status":"PUBLISHED"}}
+{"event_id":"61caedc0c663ad25","ts":"2026-12-18T04:21:22.344147-08:00","pacific_date":"2026-12-18","event_type":"STATE_CHANGED","job_id":"2026-12-18-short-04","payload":{"status":"SCRIPTED","slot_date":"2026-12-18","slot_index":4,"category":"thriller","blueprint":"drama_ep_1","topic":"The Last Save: Game Over for Us - EP 1"}}
