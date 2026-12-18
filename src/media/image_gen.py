@@ -1,6 +1,5 @@
 import hashlib
 import os
-import re
 import time
 import urllib.parse
 from pathlib import Path
@@ -8,6 +7,19 @@ from typing import Optional
 
 import requests
 from src.state.series_registry import SeriesState
+
+FALLBACK_VISUAL_QUERIES = [
+    "cyberpunk neon night city",
+    "dark server room lights",
+    "office hallway night moody",
+    "silhouette dark alley rain",
+    "hacker computer screen dark",
+    "neon street reflection night",
+    "dramatic shadow urban night",
+    "modern glass building night",
+    "security camera dark corridor",
+    "moody blue neon portrait",
+]
 
 
 def build_keyframe_prompt(state: SeriesState, scene_action: str, speaker: str) -> str:
@@ -62,26 +74,13 @@ def _try_pollinations(
     return False
 
 
-def _extract_pixabay_query(prompt: str) -> str:
-    # Grab a short, descriptive 3-4 word query from the prompt
-    words = re.findall(r"[A-Za-z]+", prompt)
-    stop = {
-        "the", "and", "with", "for", "from", "that", "this", "into", "over",
-        "shot", "close", "wide", "cinematic", "realistic", "digital", "art",
-        "moody", "dramatic", "lighting", "vertical", "composition", "text",
-        "watermark", "depth", "field", "years", "old", "wearing",
-    }
-    filtered = [w.lower() for w in words if len(w) > 3 and w.lower() not in stop]
-    return " ".join(filtered[:4]) or "dark moody neon"
-
-
-def _try_pixabay(prompt: str, out_path: Path) -> bool:
+def _try_pixabay(out_path: Path, seed: int) -> bool:
     api_key = os.getenv("PIXABAY_API_KEY", "").strip()
     if not api_key:
         print("[WARN] PIXABAY_API_KEY not set, skipping Pixabay fallback.", flush=True)
         return False
 
-    query = _extract_pixabay_query(prompt)
+    query = FALLBACK_VISUAL_QUERIES[seed % len(FALLBACK_VISUAL_QUERIES)]
     try:
         resp = requests.get(
             "https://pixabay.com/api/",
@@ -90,7 +89,7 @@ def _try_pixabay(prompt: str, out_path: Path) -> bool:
                 "q": query,
                 "image_type": "photo",
                 "orientation": "vertical",
-                "per_page": 5,
+                "per_page": 15,
                 "safesearch": "true",
             },
             timeout=20,
@@ -98,7 +97,7 @@ def _try_pixabay(prompt: str, out_path: Path) -> bool:
         resp.raise_for_status()
         hits = resp.json().get("hits") or []
         if not hits:
-            # Retry with a broader fallback query
+            # Retry with a broader moody query
             resp = requests.get(
                 "https://pixabay.com/api/",
                 params={
@@ -106,7 +105,7 @@ def _try_pixabay(prompt: str, out_path: Path) -> bool:
                     "q": "neon city night",
                     "image_type": "photo",
                     "orientation": "vertical",
-                    "per_page": 5,
+                    "per_page": 15,
                     "safesearch": "true",
                 },
                 timeout=20,
@@ -117,7 +116,8 @@ def _try_pixabay(prompt: str, out_path: Path) -> bool:
         if not hits:
             return False
 
-        img_url = hits[0].get("largeImageURL") or hits[0].get("webformatURL")
+        chosen = hits[seed % len(hits)]
+        img_url = chosen.get("largeImageURL") or chosen.get("webformatURL")
         if not img_url:
             return False
 
@@ -137,7 +137,6 @@ def _try_pixabay(prompt: str, out_path: Path) -> bool:
 def _generate_gradient_fallback(out_path: Path, width: int, height: int, seed: int) -> Path:
     from PIL import Image, ImageDraw
 
-    # Pick a subtle dark moody palette deterministically from seed
     palettes = [
         ((15, 23, 42), (88, 28, 135)),   # deep slate -> purple
         ((17, 24, 39), (15, 118, 110)),  # charcoal -> teal
@@ -176,8 +175,8 @@ def generate_vertical_keyframe(
     if _try_pollinations(prompt, out_path, seed, width, height, retries=retries):
         return out_path
 
-    # 2. Pixabay vertical stock photo
-    if _try_pixabay(prompt, out_path):
+    # 2. Pixabay genre-matched vertical stock photo
+    if _try_pixabay(out_path, seed):
         return out_path
 
     # 3. Clean vertical gradient fallback via Pillow
