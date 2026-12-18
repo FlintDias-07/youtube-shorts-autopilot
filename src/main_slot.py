@@ -351,8 +351,9 @@ def main() -> None:
         sys.exit(0)
 
     slot_index = resolve_slot_index()
-    tz = ZoneInfo(config["project"].get("quota_timezone", "America/Los_Angeles"))
-    slot_date = datetime.now(tz).strftime("%Y-%m-%d")
+    # Use IST for slot_date/job_id so morning slots don't collide with the previous day's Pacific date
+    slot_tz = ZoneInfo("Asia/Kolkata")
+    slot_date = datetime.now(slot_tz).strftime("%Y-%m-%d")
     job_id = f"{slot_date}-short-{slot_index:02d}"
     work_dir = Path("runtime") / job_id
     work_dir.mkdir(parents=True, exist_ok=True)
