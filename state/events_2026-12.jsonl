@@ -62,3 +62,4 @@
 {"event_id":"61caedc0c663ad25","ts":"2026-12-18T04:21:22.344147-08:00","pacific_date":"2026-12-18","event_type":"STATE_CHANGED","job_id":"2026-12-18-short-04","payload":{"status":"SCRIPTED","slot_date":"2026-12-18","slot_index":4,"category":"thriller","blueprint":"drama_ep_1","topic":"The Last Save: Game Over for Us - EP 1"}}
 {"event_id":"df11a7b72b1e407b","ts":"2026-12-18T04:22:08.405063-08:00","pacific_date":"2026-12-18","event_type":"STATE_CHANGED","job_id":"2026-12-18-short-04","payload":{"status":"RENDERED"}}
 {"event_id":"6ecf5c131dae08f3","ts":"2026-12-18T04:22:12.726898-08:00","pacific_date":"2026-12-18","event_type":"STATE_CHANGED","job_id":"2026-12-18-short-04","payload":{"status":"VALIDATED"}}
+{"event_id":"ab82e2145d0764df","ts":"2026-12-18T04:22:16.906007-08:00","pacific_date":"2026-12-18","event_type":"STATE_CHANGED","job_id":"2026-12-18-short-04","payload":{"status":"UPLOADING"}}
