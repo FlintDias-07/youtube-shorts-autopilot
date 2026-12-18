@@ -279,7 +279,10 @@ def run_trending_slot(
         raise RuntimeError("No policy-safe B-roll clips available.")
 
     ass_path = generate_ass_subtitles(
-        audio_path, work_dir / "subtitles.ass", blueprint=blueprint
+        audio_path,
+        work_dir / "subtitles.ass",
+        blueprint=blueprint,
+        script_text=script.narration,
     )
 
     output_mp4 = work_dir / "final_short.mp4"
