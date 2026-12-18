@@ -58,3 +58,4 @@
 {"event_id":"4ef2a5862ce4bce1","ts":"2026-12-18T01:20:05.493458-08:00","pacific_date":"2026-12-18","event_type":"QUOTA_CONSUMED","job_id":"2026-12-18-short-03","payload":{"videos_insert":1}}
 {"event_id":"1d16ecdb011e297c","ts":"2026-12-18T01:20:10.024175-08:00","pacific_date":"2026-12-18","event_type":"VIDEO_ID_ASSIGNED","job_id":"2026-12-18-short-03","payload":{"video_id":"c-zJuNF3uVI"}}
 {"event_id":"cc75302d7f0256d1","ts":"2026-12-18T01:20:27.300899-08:00","pacific_date":"2026-12-18","event_type":"QUOTA_CONSUMED","job_id":"2026-12-18-short-03","payload":{"shared_units":1}}
+{"event_id":"2595ca12918e5742","ts":"2026-12-18T01:20:32.469640-08:00","pacific_date":"2026-12-18","event_type":"STATE_CHANGED","job_id":"2026-12-18-short-03","payload":{"status":"PUBLISHED"}}
