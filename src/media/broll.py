@@ -1,6 +1,7 @@
 import hashlib
 import io
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional
@@ -10,6 +11,24 @@ import requests
 from PIL import Image
 
 from src.state.event_store import EventStore
+
+BAD_PIXABAY_TAGS = {
+    "animation",
+    "animated",
+    "cartoon",
+    "anime",
+    "3d",
+    "cgi",
+    "abstract",
+    "loop",
+    "render",
+    "illustration",
+    "vector",
+    "motion graphics",
+    "background loop",
+    "green screen",
+    "chroma key",
+}
 
 
 @dataclass
@@ -45,7 +64,26 @@ def _compute_dhash_from_url(url: str) -> str:
         return ""
 
 
-def _search_pexels(query: str, per_page: int = 6) -> List[dict]:
+def _tag_relevance_bonus(tags_str: str, query: str) -> float:
+    """Returns a small negative adjustment (better sort priority) when tags match query words."""
+    if not tags_str:
+        return 0.0
+    tags_lower = tags_str.lower()
+    words = [w for w in re.findall(r"[a-z0-9]+", query.lower()) if len(w) > 2]
+    if not words:
+        return 0.0
+    hits = sum(1 for w in words if w in tags_lower)
+    return -0.1 * hits
+
+
+def _has_bad_tags(tags_str: str) -> bool:
+    if not tags_str:
+        return False
+    tags_lower = tags_str.lower()
+    return any(bad in tags_lower for bad in BAD_PIXABAY_TAGS)
+
+
+def _search_pexels(query: str, per_page: int = 8) -> List[dict]:
     api_key = os.getenv("PEXELS_API_KEY", "").strip()
     if not api_key:
         return []
@@ -72,6 +110,7 @@ def _search_pexels(query: str, per_page: int = 6) -> List[dict]:
                     "download_url": files[0]["link"],
                     "preview_url": vid.get("image", ""),
                     "attribution": f"Video by {vid.get('user', {}).get('name', 'Pexels')} on Pexels",
+                    "relevance_bonus": -0.05,
                 }
             )
         return results
@@ -80,19 +119,28 @@ def _search_pexels(query: str, per_page: int = 6) -> List[dict]:
         return []
 
 
-def _search_pixabay(query: str, per_page: int = 6) -> List[dict]:
+def _search_pixabay(query: str, per_page: int = 10) -> List[dict]:
     api_key = os.getenv("PIXABAY_API_KEY", "").strip()
     if not api_key:
         return []
     try:
         resp = requests.get(
             "https://pixabay.com/api/videos/",
-            params={"key": api_key, "q": query, "per_page": per_page},
+            params={
+                "key": api_key,
+                "q": query,
+                "video_type": "film",
+                "safesearch": "true",
+                "per_page": per_page,
+            },
             timeout=12,
         )
         resp.raise_for_status()
         results = []
         for hit in resp.json().get("hits", []):
+            tags_str = hit.get("tags", "")
+            if _has_bad_tags(tags_str):
+                continue
             videos = hit.get("videos", {})
             chosen = videos.get("large") or videos.get("medium") or {}
             dl_url = chosen.get("url")
@@ -105,6 +153,7 @@ def _search_pixabay(query: str, per_page: int = 6) -> List[dict]:
                     "download_url": dl_url,
                     "preview_url": chosen.get("thumbnail", ""),
                     "attribution": f"Video by {hit.get('user', 'Pixabay')} on Pixabay",
+                    "relevance_bonus": _tag_relevance_bonus(tags_str, query),
                 }
             )
         return results
@@ -121,7 +170,7 @@ def fetch_broll_clips(
     target_count: int = 4,
 ) -> List[BrollAsset]:
     """
-    Fetches vertical B-roll clips using Pexels -> Pixabay.
+    Fetches vertical B-roll clips using Pexels -> Pixabay (film-only, tag-filtered).
     Applies policy-safe select-or-skip tiered dHash scoring (no flip/crop evasion).
     """
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -141,12 +190,13 @@ def fetch_broll_clips(
             allowed, penalty = store.score_broll_candidate(sha256="", dhash=dhash_val)
             if not allowed:
                 continue
-            scored.append((penalty, dhash_val, item))
+            sort_score = penalty + item.get("relevance_bonus", 0.0)
+            scored.append((sort_score, penalty, dhash_val, item))
 
-        # Prefer fresh clips (penalty == 0.0) over soft-penalized ones
+        # Prefer fresh, tag-matching clips over penalized or generic ones
         scored.sort(key=lambda x: x[0])
 
-        for penalty, dhash_val, item in scored:
+        for _sort_score, penalty, dhash_val, item in scored:
             dest = out_dir / f"clip_{len(selected):02d}.mp4"
             try:
                 with requests.get(item["download_url"], stream=True, timeout=25) as r:
@@ -189,3 +239,4 @@ def fetch_broll_clips(
                 print(f"[WARN] Failed downloading {item['asset_id']}: {exc}")
 
     return selected
+
