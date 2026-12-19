@@ -84,3 +84,4 @@
 {"event_id":"b09683909fc0c8f2","ts":"2026-12-18T07:26:16.257288-08:00","pacific_date":"2026-12-18","event_type":"QUOTA_CONSUMED","job_id":"2026-12-18-short-05","payload":{"shared_units":1}}
 {"event_id":"5f372318bf8eb080","ts":"2026-12-18T07:26:19.664021-08:00","pacific_date":"2026-12-18","event_type":"STATE_CHANGED","job_id":"2026-12-18-short-05","payload":{"status":"PUBLISHED"}}
 {"event_id":"13a4668f72d9af9e","ts":"2026-12-18T22:18:13.457781-08:00","pacific_date":"2026-12-18","event_type":"STATE_CHANGED","job_id":"2026-12-19-short-02","payload":{"status":"SCRIPTED","slot_date":"2026-12-19","slot_index":2,"category":"thriller","blueprint":"drama_ep_1","topic":"The Vibe Check Killed My Best Friend - EP 1"}}
+{"event_id":"28c95c3dec25321d","ts":"2026-12-18T22:18:54.830821-08:00","pacific_date":"2026-12-18","event_type":"STATE_CHANGED","job_id":"2026-12-19-short-02","payload":{"status":"RENDERED"}}
