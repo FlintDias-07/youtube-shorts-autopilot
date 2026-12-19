@@ -122,3 +122,4 @@
 {"event_id":"2f94d6d4f318ee81","ts":"2026-12-19T07:22:42.593182-08:00","pacific_date":"2026-12-19","event_type":"QUOTA_CONSUMED","job_id":"2026-12-19-short-05","payload":{"videos_insert":1}}
 {"event_id":"19ab1b2d8a1fabdd","ts":"2026-12-19T07:22:48.818594-08:00","pacific_date":"2026-12-19","event_type":"VIDEO_ID_ASSIGNED","job_id":"2026-12-19-short-05","payload":{"video_id":"bCZ6FjNnbxE"}}
 {"event_id":"3ee59b6643811b08","ts":"2026-12-19T07:23:05.939710-08:00","pacific_date":"2026-12-19","event_type":"QUOTA_CONSUMED","job_id":"2026-12-19-short-05","payload":{"shared_units":1}}
+{"event_id":"360d9845644422aa","ts":"2026-12-19T07:23:42.157791-08:00","pacific_date":"2026-12-19","event_type":"STATE_CHANGED","job_id":"2026-12-19-short-05","payload":{"status":"PUBLISHED"}}
