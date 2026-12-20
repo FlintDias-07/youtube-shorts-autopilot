@@ -165,3 +165,4 @@
 {"event_id":"ecd201e0d44790ae","ts":"2026-12-20T01:20:32.025050-08:00","pacific_date":"2026-12-20","event_type":"STATE_CHANGED","job_id":"2026-12-20-short-03","payload":{"status":"PUBLISHED"}}
 {"event_id":"821682bc97acd978","ts":"2026-12-20T04:21:40.835363-08:00","pacific_date":"2026-12-20","event_type":"STATE_CHANGED","job_id":"2026-12-20-short-04","payload":{"status":"SCRIPTED","slot_date":"2026-12-20","slot_index":4,"category":"crime thriller","blueprint":"drama_ep_1","topic":"The Vice Code: Heist of the Decade - EP 1"}}
 {"event_id":"8bb801da166b445b","ts":"2026-12-20T04:22:19.339027-08:00","pacific_date":"2026-12-20","event_type":"STATE_CHANGED","job_id":"2026-12-20-short-04","payload":{"status":"RENDERED"}}
+{"event_id":"cacc36126f27ca49","ts":"2026-12-20T04:22:24.845760-08:00","pacific_date":"2026-12-20","event_type":"STATE_CHANGED","job_id":"2026-12-20-short-04","payload":{"status":"VALIDATED"}}
