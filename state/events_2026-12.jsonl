@@ -139,3 +139,4 @@
 {"event_id":"5adfc874fbd47694","ts":"2026-12-19T19:20:20.924716-08:00","pacific_date":"2026-12-19","event_type":"VIDEO_ID_ASSIGNED","job_id":"2026-12-20-short-01","payload":{"video_id":"DlIqozP9ueI"}}
 {"event_id":"2b9a438505dd4fe6","ts":"2026-12-19T19:20:38.467630-08:00","pacific_date":"2026-12-19","event_type":"QUOTA_CONSUMED","job_id":"2026-12-20-short-01","payload":{"shared_units":1}}
 {"event_id":"2289460ed933d544","ts":"2026-12-19T19:21:11.822176-08:00","pacific_date":"2026-12-19","event_type":"STATE_CHANGED","job_id":"2026-12-20-short-01","payload":{"status":"PUBLISHED"}}
+{"event_id":"63864c5cce397ed8","ts":"2026-12-19T22:22:43.698371-08:00","pacific_date":"2026-12-19","event_type":"STATE_CHANGED","job_id":"2026-12-20-short-02","payload":{"status":"SCRIPTED","slot_date":"2026-12-20","slot_index":2,"category":"thriller","blueprint":"drama_ep_1","topic":"The Last Console: Playing for Freedom - EP 1"}}
