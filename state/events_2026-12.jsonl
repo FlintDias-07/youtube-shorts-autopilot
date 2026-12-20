@@ -171,3 +171,4 @@
 {"event_id":"0065541617060625","ts":"2026-12-20T04:22:38.812437-08:00","pacific_date":"2026-12-20","event_type":"VIDEO_ID_ASSIGNED","job_id":"2026-12-20-short-04","payload":{"video_id":"kvMToHC_hUE"}}
 {"event_id":"06209e0794705d42","ts":"2026-12-20T04:22:58.787558-08:00","pacific_date":"2026-12-20","event_type":"QUOTA_CONSUMED","job_id":"2026-12-20-short-04","payload":{"shared_units":1}}
 {"event_id":"db51a11a09775162","ts":"2026-12-20T04:23:04.126542-08:00","pacific_date":"2026-12-20","event_type":"STATE_CHANGED","job_id":"2026-12-20-short-04","payload":{"status":"PUBLISHED"}}
+{"event_id":"a775229c7ca60adb","ts":"2026-12-20T07:18:47.592925-08:00","pacific_date":"2026-12-20","event_type":"STATE_CHANGED","job_id":"2026-12-20-short-05","payload":{"status":"SCRIPTED","slot_date":"2026-12-20","slot_index":5,"category":"myth_vs_fact","blueprint":"myth_vs_fact","topic":"EXPLAINED | GTA 6 made $3.8 billion in a day. Why are Iran and Iraq banning it? - Open Magazine"}}
