@@ -215,3 +215,4 @@
 {"event_id":"e3b14826c7025350","ts":"2026-12-21T04:19:45.347213-08:00","pacific_date":"2026-12-21","event_type":"STATE_CHANGED","job_id":"2026-12-21-short-04","payload":{"status":"SCRIPTED","slot_date":"2026-12-21","slot_index":4,"category":"thriller","blueprint":"drama_ep_1","topic":"The $10 Discount That Exposed His Double Life - EP 1"}}
 {"event_id":"df5cdea97edeec14","ts":"2026-12-21T04:20:35.232014-08:00","pacific_date":"2026-12-21","event_type":"STATE_CHANGED","job_id":"2026-12-21-short-04","payload":{"status":"RENDERED"}}
 {"event_id":"72d497246c55aa3b","ts":"2026-12-21T04:20:37.596295-08:00","pacific_date":"2026-12-21","event_type":"STATE_CHANGED","job_id":"2026-12-21-short-04","payload":{"status":"VALIDATED"}}
+{"event_id":"11ac63adbd3517ff","ts":"2026-12-21T04:20:41.438421-08:00","pacific_date":"2026-12-21","event_type":"STATE_CHANGED","job_id":"2026-12-21-short-04","payload":{"status":"UPLOADING"}}
