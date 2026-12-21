@@ -203,3 +203,4 @@
 {"event_id":"449fadaea149b1d1","ts":"2026-12-20T19:20:24.491764-08:00","pacific_date":"2026-12-20","event_type":"VIDEO_ID_ASSIGNED","job_id":"2026-12-21-short-01","payload":{"video_id":"k_2QTwOCw_0"}}
 {"event_id":"a00774140a7dd205","ts":"2026-12-20T19:20:43.244320-08:00","pacific_date":"2026-12-20","event_type":"QUOTA_CONSUMED","job_id":"2026-12-21-short-01","payload":{"shared_units":1}}
 {"event_id":"e405944af268777e","ts":"2026-12-20T19:21:19.190926-08:00","pacific_date":"2026-12-20","event_type":"STATE_CHANGED","job_id":"2026-12-21-short-01","payload":{"status":"PUBLISHED"}}
+{"event_id":"67c8ab9d34f63889","ts":"2026-12-20T22:19:45.241372-08:00","pacific_date":"2026-12-20","event_type":"STATE_CHANGED","job_id":"2026-12-21-short-02","payload":{"status":"SCRIPTED","slot_date":"2026-12-21","slot_index":2,"category":"tech thriller","blueprint":"drama_ep_1","topic":"Don't Turn On Prototype Zero - EP 1"}}
