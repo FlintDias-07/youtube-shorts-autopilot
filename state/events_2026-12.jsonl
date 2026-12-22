@@ -287,3 +287,4 @@
 {"event_id":"851f8bb11abd472d","ts":"2026-12-22T07:20:23.805499-08:00","pacific_date":"2026-12-22","event_type":"BROLL_USED","job_id":"2026-12-22-short-05","payload":{"asset_id":"pixabay:4853","sha256":"5eb69453cf1ea52531680494b8e86a78d911a6b17c7c8b8e641729c7ca6f864f","dhash":"9fa7e8830a0929a4"}}
 {"event_id":"8227748ad91475e0","ts":"2026-12-22T07:21:11.179369-08:00","pacific_date":"2026-12-22","event_type":"STATE_CHANGED","job_id":"2026-12-22-short-05","payload":{"status":"RENDERED"}}
 {"event_id":"d591213fb0919f4f","ts":"2026-12-22T07:21:15.756534-08:00","pacific_date":"2026-12-22","event_type":"STATE_CHANGED","job_id":"2026-12-22-short-05","payload":{"status":"VALIDATED"}}
+{"event_id":"2af812e988e95b2b","ts":"2026-12-22T07:21:20.276170-08:00","pacific_date":"2026-12-22","event_type":"STATE_CHANGED","job_id":"2026-12-22-short-05","payload":{"status":"UPLOADING"}}
