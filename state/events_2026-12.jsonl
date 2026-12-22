@@ -269,3 +269,4 @@
 {"event_id":"efe3149a3a5261c8","ts":"2026-12-22T01:20:55.084710-08:00","pacific_date":"2026-12-22","event_type":"QUOTA_CONSUMED","job_id":"2026-12-22-short-03","payload":{"shared_units":1}}
 {"event_id":"98c23c192fef3585","ts":"2026-12-22T01:21:29.837823-08:00","pacific_date":"2026-12-22","event_type":"STATE_CHANGED","job_id":"2026-12-22-short-03","payload":{"status":"PUBLISHED"}}
 {"event_id":"ee864f639efa918e","ts":"2026-12-22T04:18:22.657770-08:00","pacific_date":"2026-12-22","event_type":"STATE_CHANGED","job_id":"2026-12-22-short-04","payload":{"status":"SCRIPTED","slot_date":"2026-12-22","slot_index":4,"category":"thriller","blueprint":"drama_ep_1","topic":"The Last Save: Game Over for Billionaires - EP 1"}}
+{"event_id":"b19addb6ee1d86f8","ts":"2026-12-22T04:19:13.375674-08:00","pacific_date":"2026-12-22","event_type":"STATE_CHANGED","job_id":"2026-12-22-short-04","payload":{"status":"RENDERED"}}
