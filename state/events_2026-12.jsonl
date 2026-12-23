@@ -308,3 +308,4 @@
 {"event_id":"7d09c3b4aa4d95aa","ts":"2026-12-23T01:20:28.462605-08:00","pacific_date":"2026-12-23","event_type":"VIDEO_ID_ASSIGNED","job_id":"2026-12-23-short-03","payload":{"video_id":"ayhv41aiwME"}}
 {"event_id":"5066006b565837de","ts":"2026-12-23T01:20:48.040882-08:00","pacific_date":"2026-12-23","event_type":"QUOTA_CONSUMED","job_id":"2026-12-23-short-03","payload":{"shared_units":1}}
 {"event_id":"33a70ba441b197da","ts":"2026-12-23T01:20:50.742311-08:00","pacific_date":"2026-12-23","event_type":"STATE_CHANGED","job_id":"2026-12-23-short-03","payload":{"status":"PUBLISHED"}}
+{"event_id":"e7dd55d1c6e3f170","ts":"2026-12-23T04:21:11.350558-08:00","pacific_date":"2026-12-23","event_type":"STATE_CHANGED","job_id":"2026-12-23-short-04","payload":{"status":"SCRIPTED","slot_date":"2026-12-23","slot_index":4,"category":"thriller","blueprint":"drama_ep_1","topic":"The Last Heist: Zero Hour - EP 1"}}
