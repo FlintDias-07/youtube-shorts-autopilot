@@ -351,3 +351,4 @@
 {"event_id":"a4f8c6d30e8339b8","ts":"2026-12-23T22:18:19.152656-08:00","pacific_date":"2026-12-23","event_type":"STATE_CHANGED","job_id":"2026-12-24-short-02","payload":{"status":"SCRIPTED","slot_date":"2026-12-24","slot_index":2,"category":"thriller","blueprint":"drama_ep_1","topic":"Pay to Play: The Ultimate Price - EP 1"}}
 {"event_id":"144d32b00c3a7190","ts":"2026-12-23T22:19:07.390281-08:00","pacific_date":"2026-12-23","event_type":"STATE_CHANGED","job_id":"2026-12-24-short-02","payload":{"status":"RENDERED"}}
 {"event_id":"5a28268d1afe53a2","ts":"2026-12-23T22:19:12.306661-08:00","pacific_date":"2026-12-23","event_type":"STATE_CHANGED","job_id":"2026-12-24-short-02","payload":{"status":"VALIDATED"}}
+{"event_id":"08e505db55442945","ts":"2026-12-23T22:19:17.388879-08:00","pacific_date":"2026-12-23","event_type":"STATE_CHANGED","job_id":"2026-12-24-short-02","payload":{"status":"UPLOADING"}}
