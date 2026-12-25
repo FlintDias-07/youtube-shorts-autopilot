@@ -396,3 +396,4 @@
 {"event_id":"81309bc41447cf3e","ts":"2026-12-24T19:20:29.262856-08:00","pacific_date":"2026-12-24","event_type":"VIDEO_ID_ASSIGNED","job_id":"2026-12-25-short-01","payload":{"video_id":"ItCk-OxtN0M"}}
 {"event_id":"250460c77757f6d9","ts":"2026-12-24T19:20:49.190599-08:00","pacific_date":"2026-12-24","event_type":"QUOTA_CONSUMED","job_id":"2026-12-25-short-01","payload":{"shared_units":1}}
 {"event_id":"8bf4fd03d71dce01","ts":"2026-12-24T19:21:24.579081-08:00","pacific_date":"2026-12-24","event_type":"STATE_CHANGED","job_id":"2026-12-25-short-01","payload":{"status":"PUBLISHED"}}
+{"event_id":"fd0c7528851d6cc2","ts":"2026-12-24T22:18:41.889027-08:00","pacific_date":"2026-12-24","event_type":"STATE_CHANGED","job_id":"2026-12-25-short-02","payload":{"status":"SCRIPTED","slot_date":"2026-12-25","slot_index":2,"category":"thriller","blueprint":"drama_ep_1","topic":"LEVEL UP OR LOG OFF - EP 1"}}
