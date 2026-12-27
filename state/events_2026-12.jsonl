@@ -486,3 +486,4 @@
 {"event_id":"07cfa71c696ceccc","ts":"2026-12-27T01:21:16.425644-08:00","pacific_date":"2026-12-27","event_type":"STATE_CHANGED","job_id":"2026-12-27-short-03","payload":{"status":"PUBLISHED"}}
 {"event_id":"e5db2644252e552e","ts":"2026-12-27T04:18:08.782650-08:00","pacific_date":"2026-12-27","event_type":"STATE_CHANGED","job_id":"2026-12-27-short-04","payload":{"status":"SCRIPTED","slot_date":"2026-12-27","slot_index":4,"category":"drama","blueprint":"drama_ep_1","topic":"Game Over, Old Man - EP 1"}}
 {"event_id":"3e71c295f4360680","ts":"2026-12-27T04:18:53.206242-08:00","pacific_date":"2026-12-27","event_type":"STATE_CHANGED","job_id":"2026-12-27-short-04","payload":{"status":"RENDERED"}}
+{"event_id":"e73386804a47f175","ts":"2026-12-27T04:18:55.585600-08:00","pacific_date":"2026-12-27","event_type":"STATE_CHANGED","job_id":"2026-12-27-short-04","payload":{"status":"VALIDATED"}}
