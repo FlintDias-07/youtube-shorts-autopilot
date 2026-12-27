@@ -492,3 +492,4 @@
 {"event_id":"95d43390924c8927","ts":"2026-12-27T04:19:10.389500-08:00","pacific_date":"2026-12-27","event_type":"VIDEO_ID_ASSIGNED","job_id":"2026-12-27-short-04","payload":{"video_id":"O7CojSbglKU"}}
 {"event_id":"b720c4a247ae51b0","ts":"2026-12-27T04:19:29.938347-08:00","pacific_date":"2026-12-27","event_type":"QUOTA_CONSUMED","job_id":"2026-12-27-short-04","payload":{"shared_units":1}}
 {"event_id":"90a80db98797a724","ts":"2026-12-27T04:20:06.514035-08:00","pacific_date":"2026-12-27","event_type":"STATE_CHANGED","job_id":"2026-12-27-short-04","payload":{"status":"PUBLISHED"}}
+{"event_id":"b6def8fafb2c46e6","ts":"2026-12-27T07:18:03.097125-08:00","pacific_date":"2026-12-27","event_type":"STATE_CHANGED","job_id":"2026-12-27-short-05","payload":{"status":"SCRIPTED","slot_date":"2026-12-27","slot_index":5,"category":"trending_news","blueprint":"myth_vs_fact","topic":"Release date of 'G2- Goodachari 2' starring actor Adivasi Sesh announced - www.cinemaspeak.in"}}
