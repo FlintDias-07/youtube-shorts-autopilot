@@ -511,3 +511,4 @@
 {"event_id":"e9fb301ed94f03f7","ts":"2026-12-27T22:18:44.626756-08:00","pacific_date":"2026-12-27","event_type":"STATE_CHANGED","job_id":"2026-12-28-short-02","payload":{"status":"SCRIPTED","slot_date":"2026-12-28","slot_index":2,"category":"thriller","blueprint":"drama_ep_1","topic":"The Last Safe Zone - EP 1"}}
 {"event_id":"e96aba3b18fc367a","ts":"2026-12-27T22:19:34.053200-08:00","pacific_date":"2026-12-27","event_type":"STATE_CHANGED","job_id":"2026-12-28-short-02","payload":{"status":"RENDERED"}}
 {"event_id":"7e24742d36aea841","ts":"2026-12-27T22:19:37.025527-08:00","pacific_date":"2026-12-27","event_type":"STATE_CHANGED","job_id":"2026-12-28-short-02","payload":{"status":"VALIDATED"}}
+{"event_id":"01a3df26d75cd825","ts":"2026-12-27T22:19:42.463020-08:00","pacific_date":"2026-12-27","event_type":"STATE_CHANGED","job_id":"2026-12-28-short-02","payload":{"status":"UPLOADING"}}
