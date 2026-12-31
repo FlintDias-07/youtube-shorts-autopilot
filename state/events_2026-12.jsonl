@@ -665,3 +665,4 @@
 {"event_id":"93f968b96bb3731f","ts":"2026-12-31T01:20:10.586110-08:00","pacific_date":"2026-12-31","event_type":"VIDEO_ID_ASSIGNED","job_id":"2026-12-31-short-03","payload":{"video_id":"v_tou5NT4tk"}}
 {"event_id":"9b3204d5f9a5cb34","ts":"2026-12-31T01:20:30.618433-08:00","pacific_date":"2026-12-31","event_type":"QUOTA_CONSUMED","job_id":"2026-12-31-short-03","payload":{"shared_units":1}}
 {"event_id":"e85bc32e3e1a6c73","ts":"2026-12-31T01:21:07.689976-08:00","pacific_date":"2026-12-31","event_type":"STATE_CHANGED","job_id":"2026-12-31-short-03","payload":{"status":"PUBLISHED"}}
+{"event_id":"0e1442ff046af6ac","ts":"2026-12-31T04:20:12.297524-08:00","pacific_date":"2026-12-31","event_type":"STATE_CHANGED","job_id":"2026-12-31-short-04","payload":{"status":"SCRIPTED","slot_date":"2026-12-31","slot_index":4,"category":"thriller","blueprint":"drama_ep_1","topic":"She Replaced Me With My Own AI - EP 1"}}
