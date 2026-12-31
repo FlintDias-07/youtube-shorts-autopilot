@@ -641,3 +641,4 @@
 {"event_id":"0ec680ed25bc2e09","ts":"2026-12-30T19:20:37.265603-08:00","pacific_date":"2026-12-30","event_type":"VIDEO_ID_ASSIGNED","job_id":"2026-12-31-short-01","payload":{"video_id":"-pEmo11YO6g"}}
 {"event_id":"bf4869939a51b6b0","ts":"2026-12-30T19:20:55.548000-08:00","pacific_date":"2026-12-30","event_type":"QUOTA_CONSUMED","job_id":"2026-12-31-short-01","payload":{"shared_units":1}}
 {"event_id":"401282c7f7aa8425","ts":"2026-12-30T19:21:30.058311-08:00","pacific_date":"2026-12-30","event_type":"STATE_CHANGED","job_id":"2026-12-31-short-01","payload":{"status":"PUBLISHED"}}
+{"event_id":"c22a1b654e60be19","ts":"2026-12-30T22:23:53.845134-08:00","pacific_date":"2026-12-30","event_type":"STATE_CHANGED","job_id":"2026-12-31-short-02","payload":{"status":"SCRIPTED","slot_date":"2026-12-31","slot_index":2,"category":"mystery thriller","blueprint":"drama_ep_1","topic":"Level 5 Is A Murder Scene - EP 1"}}
