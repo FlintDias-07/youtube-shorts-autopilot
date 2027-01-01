@@ -701,3 +701,4 @@
 {"event_id":"d3c4c3ee647d933e","ts":"2026-12-31T19:19:26.719660-08:00","pacific_date":"2026-12-31","event_type":"STATE_CHANGED","job_id":"2027-01-01-short-01","payload":{"status":"NEEDS_REVIEW","error":"open() got an unexpected keyword argument 'metadata_errors'"}}
 {"event_id":"e7ec56856787f182","ts":"2026-12-31T22:22:05.899001-08:00","pacific_date":"2026-12-31","event_type":"STATE_CHANGED","job_id":"2027-01-01-short-02","payload":{"status":"SCRIPTED","slot_date":"2027-01-01","slot_index":2,"category":"tech thriller","blueprint":"drama_ep_1","topic":"The Final Level Kills - EP 1"}}
 {"event_id":"e09a77719c4c47c7","ts":"2026-12-31T22:22:41.081680-08:00","pacific_date":"2026-12-31","event_type":"STATE_CHANGED","job_id":"2027-01-01-short-02","payload":{"status":"RENDERED"}}
+{"event_id":"ad0d346844c6c7da","ts":"2026-12-31T22:22:43.877515-08:00","pacific_date":"2026-12-31","event_type":"STATE_CHANGED","job_id":"2027-01-01-short-02","payload":{"status":"VALIDATED"}}
