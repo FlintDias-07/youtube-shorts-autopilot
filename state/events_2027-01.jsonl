@@ -16,3 +16,4 @@
 {"event_id":"19fbb75f52983123","ts":"2027-01-01T04:19:03.462557-08:00","pacific_date":"2027-01-01","event_type":"VIDEO_ID_ASSIGNED","job_id":"2027-01-01-short-04","payload":{"video_id":"hZtift_VRn0"}}
 {"event_id":"2ee7cfcbfc89c428","ts":"2027-01-01T04:19:21.229829-08:00","pacific_date":"2027-01-01","event_type":"QUOTA_CONSUMED","job_id":"2027-01-01-short-04","payload":{"shared_units":1}}
 {"event_id":"dfd6a9bb17791812","ts":"2027-01-01T04:19:57.515276-08:00","pacific_date":"2027-01-01","event_type":"STATE_CHANGED","job_id":"2027-01-01-short-04","payload":{"status":"PUBLISHED"}}
+{"event_id":"a7b5a259fddb33b0","ts":"2027-01-01T07:17:59.952557-08:00","pacific_date":"2027-01-01","event_type":"STATE_CHANGED","job_id":"2027-01-01-short-05","payload":{"status":"SCRIPTED","slot_date":"2027-01-01","slot_index":5,"category":"myth_vs_fact","blueprint":"myth_vs_fact","topic":"From Nehru to Modi\u2014India\u2019s Cuba policy shows why strategic autonomy matters - ThePrint"}}
